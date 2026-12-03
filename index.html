@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generador de Amigo Secreto: sorteá nombres online, sin mail</title>
+<style>
+:root{--bg:#fbf7f2;--card:#fff;--tx:#2a2320;--mu:#7a6e66;--ac:#c0392b;--ac2:#fff;--bd:#e6dccf;--ok:#1e7e4f}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1816;--card:#262120;--tx:#f2ebe4;--mu:#b0a49b;--ac:#e5604f;--ac2:#1c1816;--bd:#3b3330;--ok:#5fcf93}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:680px;margin:0 auto;padding:24px 16px 60px}
+h1{font-size:1.7rem;line-height:1.2;margin:.2em 0 .3em}
+h2{font-size:1.1rem;margin:0 0 .6em}
+p{margin:.4em 0}.mu{color:var(--mu);font-size:.9rem}
+section{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:18px;margin:16px 0}
+input,textarea,select{width:100%;padding:10px;border:1px solid var(--bd);border-radius:9px;background:var(--bg);color:var(--tx);font:inherit}
+.row{display:flex;gap:8px;margin:8px 0;flex-wrap:wrap}.row>*{flex:1;min-width:120px}.row>button{flex:0 0 auto}
+button{padding:10px 16px;border:1px solid var(--bd);border-radius:9px;background:var(--card);color:var(--tx);font:inherit;cursor:pointer}
+button.p{background:var(--ac);color:var(--ac2);border-color:var(--ac);font-weight:600}
+button.s{padding:6px 10px;font-size:.85rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{background:var(--bg);border:1px solid var(--bd);border-radius:99px;padding:4px 6px 4px 12px;display:flex;align-items:center;gap:6px}
+.chip b{cursor:pointer;color:var(--mu);padding:0 6px}
+.tabs{display:flex;gap:6px;margin-bottom:10px}.tabs button.on{background:var(--tx);color:var(--bg)}
+.err{color:var(--ac);font-weight:600;margin-top:8px}
+.link{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--bd)}
+.link span{flex:1;min-width:100px;font-weight:600}
+.big{text-align:center;padding:30px 10px}.big .n{font-size:2.2rem;font-weight:800;color:var(--ac);margin:.2em 0;word-break:break-word}
+.hide{display:none}
+label.ck{display:flex;gap:8px;align-items:center}label.ck input{width:auto}
+</style>
+</head>
+<body>
+<main>
+<div id="gen">
+<h1>🎁 Generador de Amigo Secreto</h1>
+<p>Escribí los nombres, agregá quiénes no deberían tocarse entre sí y apretá Sortear. Cada persona recibe un link privado que le muestra solo a quién le regala. Sin mail, sin registro, y los nombres no se envían a ningún servidor.</p>
+
+<section>
+<h2>1 · Participantes</h2>
+<div class="tabs"><button id="t1" class="on" onclick="tab(1)">Uno por uno</button><button id="t2" onclick="tab(2)">Pegar lista</button></div>
+<div id="p1">
+<div class="row"><input id="nm" placeholder="Nombre" maxlength="40"><button class="p" onclick="addOne()">Agregar</button></div>
+<p class="mu">Apretá Enter para sumar. Para separar parejas: Ana + Beto o Ana &amp; Beto.</p>
+</div>
+<div id="p2" class="hide">
+<textarea id="bulk" rows="5" placeholder="Un nombre por línea, o separados por comas. Parejas: Ana + Beto"></textarea>
+<div class="row"><button class="p" onclick="addBulk()">Importar</button><button onclick="demo()">Probar con ejemplo</button></div>
+</div>
+<div class="chips" id="chips"></div>
+<p class="mu" id="cnt"></p>
+</section>
+
+<section>
+<h2>2 · Reglas (opcional)</h2>
+<p class="mu">Las parejas con + ya quedan separadas solas. Acá podés sumar reglas de un solo sentido, por ejemplo para evitar los pares del año pasado.</p>
+<div class="row"><select id="ra"></select><span style="flex:0 0 auto;align-self:center">no le regala a</span><select id="rb"></select><button onclick="addRule()">Agregar</button></div>
+<div class="chips" id="rules"></div>
+</section>
+
+<section>
+<h2>3 · Detalles (opcional)</h2>
+<div class="row"><input id="bud" placeholder="Presupuesto (ej: $20.000)" maxlength="30"><input id="dat" placeholder="Fecha del intercambio (ej: 24/12)" maxlength="30"></div>
+<textarea id="note" rows="2" maxlength="200" placeholder="Mensaje para todos (máx. 200 caracteres)"></textarea>
+<p class="mu">Deseos de regalo: elegí una persona y escribí lo que le gustaría. Lo ve quien le toque regalarle.</p>
+<div class="row"><select id="wp"></select><input id="wt" maxlength="240" placeholder="Le gusta: libros, té, plantas…"><button onclick="addWish()">Guardar</button></div>
+</section>
+
+<section>
+<h2>4 · Sortear y enviar</h2>
+<button class="p" id="go" onclick="draw()">Sortear</button>
+<div class="err" id="err"></div>
+<div id="out" class="hide">
+<p class="mu">Mandale a cada persona solo su link. Esta página no muestra quién le toca a quién, así que podés participar vos también: abrí solamente tu propio link. No muestres esta pantalla a nadie, porque una foto de un link alcanza para abrirlo.</p>
+<div id="links"></div>
+<div class="row"><button onclick="copyAll()">Copiar todos los links</button><button onclick="reset()">Empezar de nuevo</button></div>
+<p class="mu">Para que los links funcionen en otros celulares, este archivo tiene que estar publicado en una web (por ejemplo GitHub Pages o Netlify).</p>
+</div>
+</section>
+</div>
+
+<div id="card" class="hide"></div>
+</main>
+<script>
+var P=[],R=[],W={},N=0,L=[];
+var $=function(i){return document.getElementById(i)};
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function tab(n){$('p1').classList.toggle('hide',n!=1);$('p2').classList.toggle('hide',n!=2);$('t1').className=n==1?'on':'';$('t2').className=n==2?'on':''}
+function addPerson(n,grp){n=n.replace(/\s+/g,' ').trim();if(!n)return;
+ if(P.some(function(p){return p.n.toLowerCase()==n.toLowerCase()}))return;
+ if(P.length>=200)return;P.push({n:n,g:grp||null})}
+function parseLine(l){var parts=l.split(/\s*[+&]\s*/).filter(Boolean);
+ if(parts.length>1){var g='g'+Date.now()+Math.random();parts.forEach(function(x){addPerson(x,g)})}else if(parts.length)addPerson(parts[0])}
+function addOne(){parseLine($('nm').value);$('nm').value='';$('nm').focus();render()}
+function addBulk(){$('bulk').value.split(/\n|,|;/).forEach(parseLine);$('bulk').value='';tab(1);render()}
+function demo(){P=[];R=[];W={};['Lucía + Martín','Sofi','Nacho','Caro + Juan','Vale'].forEach(parseLine);tab(1);render()}
+function del(i){var n=P[i].n;P.splice(i,1);R=R.filter(function(r){return r[0]!=n&&r[1]!=n});delete W[n];render()}
+function addRule(){var a=$('ra').value,b=$('rb').value;if(!a||!b||a==b)return;
+ if(!R.some(function(r){return r[0]==a&&r[1]==b}))R.push([a,b]);render()}
+function addWish(){var p=$('wp').value,t=$('wt').value.trim();if(!p)return;if(t)W[p]=t;else delete W[p];$('wt').value='';render()}
+function opts(){return P.map(function(p){return '<option>'+esc(p.n)+'</option>'}).join('')}
+function render(){
+ $('chips').innerHTML=P.map(function(p,i){return '<span class="chip">'+esc(p.n)+(p.g?' 💑':'')+'<b onclick="del('+i+')">×</b></span>'}).join('');
+ $('cnt').textContent=P.length?P.length+' participante'+(P.length>1?'s':''):'Todavía no hay nadie.';
+ var o=opts();['ra','rb','wp'].forEach(function(id){var v=$(id).value;$(id).innerHTML=o;if(v)$(id).value=v});
+ $('rules').innerHTML=R.map(function(r,i){return '<span class="chip">'+esc(r[0])+' → '+esc(r[1])+' ✕<b onclick="R.splice('+i+',1);render()">×</b></span>'}).join('')+
+  Object.keys(W).map(function(k){return '<span class="chip">🎁 '+esc(k)+'<b onclick="delete W[\''+k.replace(/'/g,"\\'")+'\'];render()">×</b></span>'}).join('');
+ $('out').classList.add('hide');$('err').textContent='';
+}
+$('nm').addEventListener('keydown',function(e){if(e.key=='Enter'){e.preventDefault();addOne()}});
+function rnd(n){var a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n}
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=rnd(i+1),t=a[i];a[i]=a[j];a[j]=t}return a}
+function solve(){
+ var n=P.length,ok=[];
+ for(var i=0;i<n;i++){ok[i]=[];for(var j=0;j<n;j++){
+  var bad=i==j||(P[i].g&&P[i].g==P[j].g)||R.some(function(r){return r[0]==P[i].n&&r[1]==P[j].n});
+  if(!bad)ok[i].push(j)}}
+ for(var i=0;i<n;i++)if(!ok[i].length)return {stuck:P[i].n};
+ var order=shuffle(P.map(function(_,i){return i})).sort(function(a,b){return ok[a].length-ok[b].length});
+ var used={},res={},steps=0;
+ function bt(k){if(k==n)return true;if(++steps>300000)return false;
+  var g=order[k],c=shuffle(ok[g].slice());
+  for(var x=0;x<c.length;x++){var r=c[x];if(used[r])continue;used[r]=1;res[g]=r;if(bt(k+1))return true;used[r]=0}
+  return false}
+ return bt(0)?{res:res}:{fail:1}
+}
+function enc(o){return btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function dec(s){s=s.replace(/-/g,'+').replace(/_/g,'/');while(s.length%4)s+='=';return JSON.parse(decodeURIComponent(escape(atob(s))))}
+function draw(){
+ $('err').textContent='';
+ if(P.length<3){$('err').textContent='Agregá al menos 3 personas.';return}
+ var s=solve();
+ if(s.stuck){$('err').textContent='No se puede sortear: a '+s.stuck+' no le queda nadie a quien regalarle con estas reglas. Probá sacar alguna.';$('out').classList.add('hide');return}
+ if(s.fail){$('err').textContent='Con estas reglas no encontré un sorteo posible. Probá sacar alguna regla o pareja.';$('out').classList.add('hide');return}
+ N++;var base=location.href.split('#')[0],
+ b=$('bud').value.trim(),d=$('dat').value.trim(),nt=$('note').value.trim();
+ L=P.map(function(p,i){var r=P[s.res[i]].n;
+  var url=base+'#'+enc({g:p.n,r:r,w:W[r]||'',b:b,d:d,n:nt,k:N});
+  return {n:p.n,u:url}});
+ $('links').innerHTML=L.map(function(l,i){var m=encodeURIComponent('Hola '+l.n+', este es tu link de Amigo Secreto. Abrilo para ver a quién le regalás: '+l.u);
+  return '<div class="link"><span>'+esc(l.n)+'</span><a href="https://wa.me/?text='+m+'" target="_blank" rel="noopener"><button class="s">WhatsApp</button></a>'+
+  '<a href="mailto:?subject='+encodeURIComponent('Tu link de Amigo Secreto')+'&body='+m+'"><button class="s">Mail</button></a>'+
+  '<button class="s" onclick="cp('+i+',this)">Copiar link</button></div>'}).join('');
+ $('out').classList.remove('hide');
+}
+function cp(i,b){navigator.clipboard.writeText(L[i].u).then(function(){var t=b.textContent;b.textContent='¡Copiado!';setTimeout(function(){b.textContent=t},1200)})}
+function copyAll(){navigator.clipboard.writeText(L.map(function(l){return l.n+': '+l.u}).join('\n'))}
+function reset(){if(confirm('¿Borrar todo y empezar de nuevo?')){P=[];R=[];W={};N=0;L=[];$('out').classList.add('hide');render()}}
+function showCard(){
+ var h=location.hash.slice(1);if(!h)return;
+ try{var c=dec(h);if(!c.g||!c.r)return;
+  var seen=JSON.parse(localStorage.getItem('as-last')||'{}'),stale=false;
+  try{var key=c.g;if(seen.k&&seen.k>c.k&&seen.id===c.id)stale=true}catch(e){}
+  $('gen').classList.add('hide');var el=$('card');el.classList.remove('hide');
+  el.innerHTML='<section class="big"><p class="mu">Hola, '+esc(c.g)+' 👋</p><p>Tu amigo secreto es:</p><div class="n" id="rv">🎁 ••••••</div>'+
+   '<button class="p" id="rb2" onclick="reveal()">Ver a quién le regalo</button>'+
+   '<div id="dt" class="hide">'+(c.w?'<p><b>Le gusta:</b> '+esc(c.w)+'</p>':'')+(c.b?'<p><b>Presupuesto:</b> '+esc(c.b)+'</p>':'')+(c.d?'<p><b>Fecha:</b> '+esc(c.d)+'</p>':'')+(c.n?'<p><b>Mensaje:</b> '+esc(c.n)+'</p>':'')+
+   '<p class="mu">Sorteo n.º '+esc(c.k)+'. Si te llegó otro link más nuevo, usá ese. Guardá el secreto 🤫</p><button class="s" onclick="window.print()">Imprimir</button></div></section>';
+  window.reveal=function(){$('rv').textContent='🎁 '+c.r;$('rb2').classList.add('hide');$('dt').classList.remove('hide')};
+ }catch(e){}
+}
+window.addEventListener('hashchange',function(){location.reload()});
+render();showCard();
+</script>
+</body>
+</html>
